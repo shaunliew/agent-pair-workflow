@@ -14,16 +14,19 @@ command -v node >/dev/null 2>&1 || { echo "install.sh: Node.js is required for q
 do_() { if [ $DRY = 1 ]; then echo "would: $*"; else "$@"; fi; }
 stamp=${APW_STAMP:-$(date +%Y%m%d-%H%M%S)}
 # Move an existing file, folder or link aside; never overwrite an earlier backup.
-backup() {
-  _bk="$1.bak-$stamp"; _n=1
-  while [ -e "$_bk" ] || [ -L "$_bk" ]; do _bk="$1.bak-$stamp-$_n"; _n=$((_n + 1)); done
+backup() {   # backup PATH [DEST_BASE]: DEST_BASE defaults to PATH
+  _bk="${2:-$1}.bak-$stamp"; _n=1
+  while [ -e "$_bk" ] || [ -L "$_bk" ]; do _bk="${2:-$1}.bak-$stamp-$_n"; _n=$((_n + 1)); done
   do_ mv "$1" "$_bk"
 }
 
 MOD="$APP/mods/party"
 if [ -e "$MOD" ] || [ -L "$MOD" ]; then
   if [ -L "$MOD" ] && [ "$(readlink "$MOD")" = "$HERE/mods/party" ]; then :
-  else backup "$MOD"; fi
+  else   # back up outside mods/, or Herdr would load the copy as a second mod
+    do_ mkdir -p "$APP/mods-backup"
+    backup "$MOD" "$APP/mods-backup/party"
+  fi
 fi
 if [ ! -L "$MOD" ] || [ $DRY = 1 ]; then
   do_ mkdir -p "$APP/mods"

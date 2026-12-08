@@ -72,6 +72,8 @@ HOME="$H2" HERDR_APP_HOME="$A2" APW_STAMP=same sh $P/install.sh >/dev/null || fa
 echo old2 > "$A2/mods/party/main.js.new"; rm -rf "$A2/mods/party"; mkdir -p "$A2/mods/party"; echo old2 > "$A2/mods/party/main.js"
 HOME="$H2" HERDR_APP_HOME="$A2" APW_STAMP=same sh $P/install.sh >/dev/null || fail "second install over existing"
 grep -rqx mine "$H2/.local/bin/" || fail "existing quest was lost"
-grep -rlx old "$A2/mods" | grep -q bak || fail "first mod backup lost"
-grep -rlx old2 "$A2/mods" | grep -q bak || fail "second mod backup lost"
+grep -rlx old "$A2/mods-backup" | grep -q bak || fail "first mod backup lost"
+ls "$A2/mods" | grep -q bak && fail "mod backup left inside mods/ (Herdr would load it)"
+[ "$(ls "$A2/mods-backup" | wc -l)" -ge 2 ] || fail "two backups did not get two names"
+grep -rlx old2 "$A2/mods-backup" | grep -q bak || fail "second mod backup lost"
 exit 0

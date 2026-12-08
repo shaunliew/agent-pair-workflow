@@ -2,3 +2,5 @@ docs/superpowers/
 .superpowers/
 __pycache__/
 *.pyc
+addons/party-board/mods/party/art/
+addons/party-board/mods/party/gpui-kit.d.ts
