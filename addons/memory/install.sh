@@ -14,7 +14,13 @@ for a in "$@"; do case "$a" in --dry-run) DRY=1 ;; --link) LINK=1 ;; --no-schedu
 command -v python3 >/dev/null 2>&1 || { echo "install.sh: python3 is required" >&2; exit 1; }
 command -v git >/dev/null 2>&1 || { echo "install.sh: git is required" >&2; exit 1; }
 do_() { if [ $DRY = 1 ]; then echo "would: $*"; else "$@"; fi; }
-stamp=$(date +%Y%m%d-%H%M%S)
+stamp=${APW_STAMP:-$(date +%Y%m%d-%H%M%S)}
+# Move an existing file, folder or link aside; never overwrite an earlier backup.
+backup() {
+  _bk="$1.bak-$stamp"; _n=1
+  while [ -e "$_bk" ] || [ -L "$_bk" ]; do _bk="$1.bak-$stamp-$_n"; _n=$((_n + 1)); done
+  do_ mv "$1" "$_bk"
+}
 
 do_ mkdir -p "$MEM/inbox" "$MEM/distill/logs"
 fresh_pref=0
@@ -25,7 +31,9 @@ elif [ ! -d "$MEM/.git" ]; then
   git -C "$MEM" init -q
   git config --global user.email >/dev/null 2>&1 || {
     git -C "$MEM" config user.name agent-pair-workflow; git -C "$MEM" config user.email noreply@localhost; }
-  printf 'distill/logs/\ndistill/.lock\ninbox/\n' > "$MEM/.gitignore"
+  for rule in distill/logs/ distill/.lock inbox/; do   # add ours, keep any existing rules
+    grep -qxF "$rule" "$MEM/.gitignore" 2>/dev/null || echo "$rule" >> "$MEM/.gitignore"
+  done
   git -C "$MEM" add preferences.md .gitignore
   git -C "$MEM" -c commit.gpgsign=false commit -q -m "memory: first snapshot"
 elif [ $fresh_pref = 1 ]; then
@@ -35,7 +43,7 @@ fi
 for f in distill.py prompt.md schema.json test_distill.py; do
   dst="$MEM/distill/$f"
   if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$HERE/distill/$f" ]; then continue; fi
-  [ -e "$dst" ] && do_ mv "$dst" "$dst.bak-$stamp"
+  if [ -e "$dst" ] || [ -L "$dst" ]; then backup "$dst"; fi
   if [ $LINK = 1 ]; then do_ ln -s "$HERE/distill/$f" "$dst"; else do_ cp "$HERE/distill/$f" "$dst"; fi
 done
 
@@ -46,7 +54,9 @@ if [ $SCHED = 1 ]; then
     if [ $DRY = 1 ]; then echo "would: write $plist and load it with launchctl"
     else
       mkdir -p "$HOME/Library/LaunchAgents"
-      sed -e "s|__PYTHON__|$py|" -e "s|__HOME__|$HOME|g" -e "s|__PATH__|$PATH|" "$HERE/launchd/pref-distiller.plist.template" > "$plist"
+      new=$(sed -e "s|__PYTHON__|$py|" -e "s|__HOME__|$HOME|g" -e "s|__PATH__|$PATH|" "$HERE/launchd/pref-distiller.plist.template")
+      if [ -e "$plist" ] && [ "$(cat "$plist")" != "$new" ]; then launchctl unload "$plist" 2>/dev/null || true; backup "$plist"; fi
+      printf '%s\n' "$new" > "$plist"
       launchctl unload "$plist" 2>/dev/null || true
       launchctl load "$plist"
     fi

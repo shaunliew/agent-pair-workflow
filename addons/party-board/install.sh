@@ -12,12 +12,18 @@ for a in "$@"; do case "$a" in --dry-run) DRY=1 ;; --link) LINK=1 ;; *) echo "us
 command -v node >/dev/null 2>&1 || { echo "install.sh: Node.js is required for quest" >&2; exit 1; }
 
 do_() { if [ $DRY = 1 ]; then echo "would: $*"; else "$@"; fi; }
-stamp=$(date +%Y%m%d-%H%M%S)
+stamp=${APW_STAMP:-$(date +%Y%m%d-%H%M%S)}
+# Move an existing file, folder or link aside; never overwrite an earlier backup.
+backup() {
+  _bk="$1.bak-$stamp"; _n=1
+  while [ -e "$_bk" ] || [ -L "$_bk" ]; do _bk="$1.bak-$stamp-$_n"; _n=$((_n + 1)); done
+  do_ mv "$1" "$_bk"
+}
 
 MOD="$APP/mods/party"
 if [ -e "$MOD" ] || [ -L "$MOD" ]; then
   if [ -L "$MOD" ] && [ "$(readlink "$MOD")" = "$HERE/mods/party" ]; then :
-  else do_ mv "$MOD" "$MOD.bak-$stamp"; fi
+  else backup "$MOD"; fi
 fi
 if [ ! -L "$MOD" ] || [ $DRY = 1 ]; then
   do_ mkdir -p "$APP/mods"
@@ -28,7 +34,10 @@ if [ -e "$APP/layouts/party.json" ]; then echo "kept your existing layouts/party
 else do_ mkdir -p "$APP/layouts"; do_ cp "$HERE/layouts/party.json" "$APP/layouts/party.json"; fi
 
 do_ mkdir -p "$BIN"
-do_ ln -sf "$MOD/bin/quest.mjs" "$BIN/quest"
+if [ -e "$BIN/quest" ] || [ -L "$BIN/quest" ]; then
+  [ -L "$BIN/quest" ] && [ "$(readlink "$BIN/quest")" = "$MOD/bin/quest.mjs" ] || backup "$BIN/quest"
+fi
+[ -L "$BIN/quest" ] || do_ ln -s "$MOD/bin/quest.mjs" "$BIN/quest"
 do_ chmod +x "$HERE/mods/party/bin/quest.mjs"
 
 echo "Party Board installed. In the Herdr app, switch to the \"party\" layout."

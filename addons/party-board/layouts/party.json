@@ -83,15 +83,35 @@
       "type": "column",
       "children": [
         {
-          "id": "tabs",
-          "type": "block",
-          "content": {
-            "mod": "tabs"
-          },
+          "id": "tabs-row",
+          "type": "row",
           "size": {
             "px": 42
           },
-          "window_drag": true
+          "window_drag": true,
+          "children": [
+            {
+              "id": "tabs",
+              "type": "block",
+              "content": {
+                "mod": "tabs"
+              },
+              "window_drag": true
+            },
+            {
+              "id": "view-switch",
+              "type": "block",
+              "content": {
+                "mod": "party",
+                "props": {
+                  "part": "viewswitch"
+                }
+              },
+              "size": {
+                "px": 240
+              }
+            }
+          ]
         },
         {
           "id": "views",
@@ -227,6 +247,16 @@
                           },
                           "size": {
                             "px": 30
+                          }
+                        },
+                        {
+                          "id": "nav-term",
+                          "type": "block",
+                          "content": {
+                            "mod": "party",
+                            "props": {
+                              "part": "navempty"
+                            }
                           }
                         }
                       ]

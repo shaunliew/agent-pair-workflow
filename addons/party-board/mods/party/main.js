@@ -1,5 +1,5 @@
 // Party Board: agents as a party, the cards waiting on you, and the Navigator. One mod drawn in
-// several layout blocks (props.part): roster | quests | memberbar | navbar | navpic | navempty.
+// several layout blocks (props.part): roster | quests | memberbar | navbar | navpic | navempty | viewswitch.
 // The roster copy owns the data (files + live agents) and shares the merged board with the others.
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
@@ -247,7 +247,7 @@ export default class Party extends View {
   // ---------- parts ----------
 
   render() {
-    const body = { roster: () => this.roster(), quests: () => this.quests(), memberbar: () => this.memberBar(), navbar: () => this.navBar(), navpic: () => this.navPic(), navempty: () => this.navEmpty() }[this.part];
+    const body = { roster: () => this.roster(), quests: () => this.quests(), memberbar: () => this.memberBar(), navbar: () => this.navBar(), viewswitch: () => this.viewSwitch(), navpic: () => this.navPic(), navempty: () => this.navEmpty() }[this.part];
     return div().id("root").size_full().relative().overflow_hidden().text_color(C.white)
       .on_size_change((size, cx) => { if (size.width !== this.w) { this.w = size.width; cx.notify(); } })
       .child(body ? body() : div().child(`unknown part ${this.part}`));
@@ -395,6 +395,17 @@ export default class Party extends View {
       .child(div().id("nav-expand").px(8).py(2).bg(C.accent).font_family(HEAD).text_size(13).cursor_pointer()
         .on_click(() => { if (this.fx.commands && inParty()) run("layout.resize", { id: "nav", px: big ? NAV_SMALL : NAV_BIG }); })
         .child(big ? "⤡ SMALLER" : "⤢ FULL CHAT"));
+  }
+
+  // The board / terminals switch for the top bar (the layout's "views" stack).
+  viewSwitch() {
+    const onBoard = findNode(layout(), "views")?.active === "board";
+    const seg = (id, label, on, child) => div().id(id).px(10).h(24).flex().items_center().text_size(11.5).cursor_pointer()
+      .bg(on ? C.accent : C.ink).text_color(on ? C.white : C.aqua)
+      .on_click(() => { if (this.fx.commands) run("layout.select", { stack: "views", child }); }).child(label);
+    return h_flex().size_full().items_center().justify_center()
+      .child(h_flex().rounded(6).overflow_hidden().border_1().border_color(C.glassEdge)
+        .child(seg("view-board", "★ PARTY BOARD", onBoard, "board")).child(seg("view-main", "▣ TERMINALS", !onBoard, "main")));
   }
 
   navPic() {

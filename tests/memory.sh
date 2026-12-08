@@ -25,6 +25,18 @@ git -C "$MEM" ls-files --error-unmatch preferences.md >/dev/null 2>&1 || fail "p
 grep -q 'distiller:begin' "$MEM/preferences.md" || fail "template has no managed section"
 grep -q 'pref-distiller' "$T/launchctl.log" 2>/dev/null || [ "$(uname)" != Darwin ] || fail "launchd job not loaded on macOS"
 
+# Existing .gitignore, plist and distiller files survive, even with a repeated timestamp.
+H3="$T/home3"; M3="$H3/.agents/memory"; mkdir -p "$M3/distill" "$H3/Library/LaunchAgents"
+echo "my-rule" > "$M3/.gitignore"; echo old > "$M3/distill/distill.py"
+echo "<plist>mine</plist>" > "$H3/Library/LaunchAgents/dev.agent-pair-workflow.pref-distiller.plist"
+gitid env HOME="$H3" PATH="$T/bin:$PATH" APW_STAMP=same sh $M/install.sh >/dev/null || fail "install over existing"
+echo old2 > "$M3/distill/distill.py.tmp"; rm "$M3/distill/distill.py"; mv "$M3/distill/distill.py.tmp" "$M3/distill/distill.py"
+gitid env HOME="$H3" PATH="$T/bin:$PATH" APW_STAMP=same sh $M/install.sh >/dev/null || fail "second install"
+grep -qx my-rule "$M3/.gitignore" || fail "existing .gitignore lost its rules"
+grep -rlx old "$M3/distill" | grep -q bak || fail "first distiller backup lost"
+grep -rlx old2 "$M3/distill" | grep -q bak || fail "second distiller backup lost"
+ls "$H3/Library/LaunchAgents" | grep -q 'plist.bak' || fail "existing plist not backed up"
+
 echo "# mine" > "$T/keep.md"; cp "$T/keep.md" "$MEM/preferences.md"
 HOME="$H" PATH="$T/bin:$PATH" sh $M/install.sh --no-schedule >/dev/null || fail "re-install failed"
 cmp -s "$T/keep.md" "$MEM/preferences.md" || fail "re-install changed an existing preferences.md"
