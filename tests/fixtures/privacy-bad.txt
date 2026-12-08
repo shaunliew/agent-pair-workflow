@@ -1,0 +1,3 @@
+path /Users/example/x
+mail someone@example.com
+terminal t42 here

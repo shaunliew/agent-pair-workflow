@@ -1,0 +1,10 @@
+/Users/
+shaun_spark
+[Aa]strail
+[Pp]assport
+dev\.shaunliew
+@gmail
+[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.(com|net|org|io|dev|xyz)
+(^|[^A-Za-z0-9_-])t[0-9]{2,3}([^A-Za-z0-9]|$)
+sk-[A-Za-z0-9]{16,}
+gh[pousr]_[A-Za-z0-9]{20,}

@@ -1,0 +1,14 @@
+{
+  "name": "agent-pair-workflow",
+  "description": "Shaun Liew's Claude Code + Codex pair workflow",
+  "owner": { "name": "Shaun Liew", "url": "https://github.com/shaunliew" },
+  "plugins": [
+    {
+      "name": "agent-pair-workflow",
+      "description": "Claude Code and Codex as a pair: size every task S/M/L, one agent builds, the other reviews and scores.",
+      "version": "0.1.0",
+      "source": "./",
+      "author": { "name": "Shaun Liew", "url": "https://github.com/shaunliew" }
+    }
+  ]
+}
