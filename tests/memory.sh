@@ -35,7 +35,11 @@ gitid env HOME="$H3" PATH="$T/bin:$PATH" APW_STAMP=same sh $M/install.sh >/dev/n
 grep -qx my-rule "$M3/.gitignore" || fail "existing .gitignore lost its rules"
 grep -rlx old "$M3/distill" | grep -q bak || fail "first distiller backup lost"
 grep -rlx old2 "$M3/distill" | grep -q bak || fail "second distiller backup lost"
-ls "$H3/Library/LaunchAgents" | grep -q 'plist.bak' || fail "existing plist not backed up"
+if [ "$(uname)" = Darwin ]; then
+  ls "$H3/Library/LaunchAgents" | grep -q 'plist.bak' || fail "existing plist not backed up"
+else
+  grep -qx '<plist>mine</plist>' "$H3/Library/LaunchAgents/dev.agent-pair-workflow.pref-distiller.plist" || fail "plist changed off macOS"
+fi
 
 echo "# mine" > "$T/keep.md"; cp "$T/keep.md" "$MEM/preferences.md"
 HOME="$H" PATH="$T/bin:$PATH" sh $M/install.sh --no-schedule >/dev/null || fail "re-install failed"
